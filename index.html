@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ecological Health Grades — Richmond River</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;0,800;1,700;1,800&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Icon set, reused with <use href="#i-..."> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-riparian" viewBox="0 0 40 40">
+      <path d="M20 5c8 4 12 11 11 19-1 7-6 11-11 11S10 31 9 24C8 16 12 9 20 5z" fill="#fff"/>
+      <path d="M20 9v26M20 16l-6-4M20 16l6-4M20 22l-7-4M20 22l7-4M20 28l-6-3M20 28l6-3" stroke="#6f8f8b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-macro" viewBox="0 0 40 40">
+      <path d="M11 12c6-5 16-4 20 2s3 14-3 18c-4 3-9 3-12 1" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+      <path d="M14 10l2 5M19 8l1 5M24 8l-1 5M29 11l-3 4M32 17l-5 2M32 23l-5 0M30 29l-5-2M25 33l-3-4" stroke="#b08a4f" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M11 12l-4-3M11 12l-5 1M16 33l-4 3M16 33l-2 4" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-water" viewBox="0 0 40 40">
+      <rect x="9" y="7" width="22" height="28" rx="3" fill="none" stroke="#fff" stroke-width="2.4"/>
+      <rect x="15" y="4" width="10" height="5" rx="1.5" fill="#fff"/>
+      <path d="M20 13c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z" fill="none" stroke="#fff" stroke-width="2"/>
+    </symbol>
+  </svg>
+
+  <header class="top">
+    <h1>Ecological Health Grades</h1>
+    <p class="org">Richmond Riverkeeper · Richmond River Ecological Health Program</p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="card" class="active">Report card</button>
+    <button role="tab" data-tab="flow">Flow</button>
+    <button role="tab" data-tab="about">About the indicators</button>
+  </nav>
+
+  <main>
+    <!-- REPORT CARD -->
+    <section id="tab-card" class="tab active">
+
+      <div class="key-row">
+        <div class="key-block">
+          <h2>Grading System</h2>
+          <table class="grading">
+            <thead><tr><th>Grade</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>A+ to B</td><td class="band-good">Good</td></tr>
+              <tr><td>B- to C</td><td class="band-fair">Fair</td></tr>
+              <tr><td>C- to D</td><td class="band-poor">Poor</td></tr>
+              <tr><td>D- to E</td><td class="band-vpoor">Very Poor</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="key-block">
+          <h2>Interpreting the Scorecard</h2>
+          <ul class="interpret">
+            <li><span id="key-badge"></span> Large letter: catchment grade this season. Small letter: previous season.</li>
+            <li><span class="num band-fair-bg">1</span> Colour shows the site grade. The number matches the map.</li>
+            <li>Tap a site on the map or in a table to see its results over time.</li>
+          </ul>
+        </div>
+
+        <div class="key-block indicators">
+          <div class="ind">
+            <svg class="icon ic-riparian"><use href="#i-riparian"/></svg>
+            <div><h3>Riparian Condition</h3>
+            <p>Condition of the vegetation along the bank: its structure, weeds and habitat, plus erosion and stream-bed shape.</p></div>
+          </div>
+          <div class="ind">
+            <svg class="icon ic-macro"><use href="#i-macro"/></svg>
+            <div><h3>Macroinvertebrates</h3>
+            <p>The number and mix of small animals living in the stream. Some can only live in clean water.</p></div>
+          </div>
+          <div class="ind">
+            <svg class="icon ic-water"><use href="#i-water"/></svg>
+            <div><h3>Water Quality</h3>
+            <p>The chemical and physical condition of the water, graded from how pollution-tolerant the animals found are.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label>Season <select id="season"></select></label>
+        <button id="play" type="button">▶ Play</button>
+        <label>Colour sites by <select id="indicator"></select></label>
+        <label>Basemap
+          <select id="basemap">
+            <option value="topo">Topo</option>
+            <option value="sat">Satellite</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="board">
+        <div class="col col-left" id="col-left"></div>
+        <div class="map-col">
+          <div class="map-wrap">
+            <div id="map"></div>
+            <aside id="site-panel" hidden>
+              <button id="panel-close" class="close" type="button" aria-label="Close">✕</button>
+              <h2 id="panel-title"></h2>
+              <p id="panel-sub" class="muted"></p>
+              <div id="panel-grades" class="panel-grades"></div>
+              <h3>Grades by season</h3>
+              <div class="chart-box" style="height:190px"><canvas id="site-chart"></canvas></div>
+              <div id="panel-flow">
+                <h3>Flow — WaterNSW <span id="panel-gauge" class="muted"></span></h3>
+                <div class="chart-box" style="height:150px"><canvas id="site-flow-chart"></canvas></div>
+              </div>
+            </aside>
+          </div>
+          <div class="map-legend" id="legend"></div>
+        </div>
+        <div class="col col-right" id="col-right"></div>
+      </div>
+
+      <div class="overall">
+        <div id="overall-badge"></div>
+        <div>
+          <p class="overall-text">Overall score for the Richmond River catchment <span id="overall-season"></span></p>
+          <p class="muted" id="overall-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLOW -->
+    <section id="tab-flow" class="tab">
+      <div class="controls">
+        <label>Gauge <select id="gauge"></select></label>
+        <label>Period
+          <select id="period">
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+            <option value="365" selected>1 year</option>
+            <option value="0">All</option>
+          </select>
+        </label>
+      </div>
+      <p id="flow-updated" class="muted"></p>
+      <div class="chart-box flow-box" style="height:420px"><canvas id="flow-chart"></canvas></div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="tab-about" class="tab prose">
+      <h2>How sites are graded</h2>
+      <p>Citizen scientists sample sites across the catchment each spring and autumn. Each site gets a grade from A to E for three indicators. The site grade is the average of the three, scored 5 (A) to 1 (E).</p>
+      <h3>Macroinvertebrates</h3>
+      <p>Each animal family has a SIGNAL grade for how much pollution it can stand. Samples from the stream edge and from riffles give a combined SIGNAL score.</p>
+      <table class="bands">
+        <tr><th>SIGNAL score</th><td>over 6</td><td>5–6</td><td>4–5</td><td>under 4</td></tr>
+        <tr><th>Grade</th><td>A</td><td>B</td><td>C</td><td>D</td></tr>
+      </table>
+      <h3>Water quality</h3>
+      <table class="bands">
+        <tr><th>SIGNAL score</th><td>over 7</td><td>6–7</td><td>5–6</td><td>4–5</td><td>under 4</td></tr>
+        <tr><th>Grade</th><td>A</td><td>B</td><td>C</td><td>D</td><td>E</td></tr>
+        <tr><th>Meaning</th><td>Excellent</td><td>Clean water</td><td>Mild pollution</td><td>Moderate pollution</td><td>Severe pollution</td></tr>
+      </table>
+      <h3>Riparian condition</h3>
+      <p>A rapid assessment scored 1–10: bank stability, width of the vegetation, how connected it is along the stream, and how diverse it is.</p>
+      <table class="bands">
+        <tr><th>Score /10</th><td>over 7</td><td>6–7</td><td>5–6</td><td>under 5</td></tr>
+        <tr><th>Grade</th><td>A</td><td>B</td><td>C</td><td>D</td></tr>
+      </table>
+      <h3>Flow</h3>
+      <p>River discharge from WaterNSW gauges. A high-flow event before sampling can wash animals downstream and lower the results.</p>
+      <h3>The 2022 flood</h3>
+      <p>The February 2022 flood caused landslides across the catchment. The sediment it left behind still affects river health and shows up in the results.</p>
+      <p><a href="https://richmondriver.org.au/report-card">Read the full report cards</a></p>
+    </section>
+  </main>
+
+  <footer>
+    Report card data: Richmond Riverkeeper with River Ecology Australia. Flow data: WaterNSW.
+    * For catchments without recent data, the most recent available data is used (Ryder 2015, Aquatic Ecology &amp; Restoration Research Group, Armidale).
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
